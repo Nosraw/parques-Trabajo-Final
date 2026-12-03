@@ -1,0 +1,1197 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Parqués en red</title>
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&display=swap" rel="stylesheet">
+<style>
+:root {
+  color-scheme: dark;
+  --mesa: #16233a;
+  --panel: #1d2e4b;
+  --panel-linea: #2f4468;
+  --tinta: #0f1b2d;
+  --texto: #e9eef7;
+  --suave: #9fb0cb;
+  --amarillo: #e8b824;
+  --verde: #2f9150;
+  --rojo: #d8432c;
+  --azul: #2d6cbb;
+  --display: "Bricolage Grotesque", "Trebuchet MS", system-ui, sans-serif;
+  --cuerpo: "Atkinson Hyperlegible", "Segoe UI", system-ui, sans-serif;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; min-height: 100%; }
+body { background: var(--mesa); color: var(--texto); font: 400 1rem/1.5 var(--cuerpo); }
+button, input, select { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+[hidden] { display: none !important; }
+
+/* ---------- pantalla de entrada ---------- */
+#join { min-height: 100vh; display: grid; place-items: center; padding: 2rem 1.25rem; }
+.join-box { width: min(440px, 100%); }
+h1.titulo { font: 800 clamp(3.6rem, 16vw, 7rem)/0.95 var(--display); letter-spacing: -0.03em; margin: 0 0 0.6rem; }
+.titulo span:nth-child(4n+1) { color: var(--amarillo); }
+.titulo span:nth-child(4n+2) { color: var(--azul); }
+.titulo span:nth-child(4n+3) { color: var(--rojo); }
+.titulo span:nth-child(4n+4) { color: var(--verde); }
+.lema { color: var(--suave); margin: 0 0 2rem; max-width: 34ch; }
+form.entrada { display: grid; gap: 1.1rem; }
+label.campo { display: grid; gap: 0.35rem; font-weight: 700; }
+label.campo small { font-weight: 400; color: var(--suave); }
+input[type=text] { background: var(--panel); border: 2px solid var(--panel-linea); border-radius: 10px; padding: 0.7rem 0.85rem; font-size: 1.05rem; }
+input[type=text]:focus-visible { border-color: #fff; outline: none; }
+fieldset { border: 0; padding: 0; margin: 0; }
+legend { font-weight: 700; margin-bottom: 0.5rem; padding: 0; }
+.colores { display: flex; gap: 0.9rem; flex-wrap: wrap; }
+.color-op { position: relative; display: grid; justify-items: center; gap: 0.3rem; cursor: pointer; font-size: 0.9rem; }
+.color-op input { position: absolute; opacity: 0; inset: 0; }
+.color-op .ficha {
+  width: 52px; height: 52px; border-radius: 50%; border: 4px solid rgba(0,0,0,.28); background: var(--c);
+  box-shadow: inset -5px -7px 0 rgba(0,0,0,.18), inset 5px 6px 0 rgba(255,255,255,.28); transition: transform .15s;
+}
+.color-op input:checked + .ficha { outline: 4px solid #fff; outline-offset: 3px; transform: translateY(-3px); }
+.color-op input:focus-visible + .ficha { outline: 4px solid #fff; outline-offset: 3px; }
+.color-op input:disabled + .ficha { opacity: .25; filter: grayscale(.6); }
+.color-op input:disabled ~ .nombre-color { color: var(--suave); text-decoration: line-through; }
+.btn { border: 0; border-radius: 12px; cursor: pointer; padding: 0.8rem 1.2rem; font-weight: 700; background: #fff; color: var(--tinta); }
+.btn:hover:not(:disabled) { background: #dfe8f6; }
+.btn:disabled { opacity: .4; cursor: not-allowed; }
+.btn.sec { background: transparent; color: var(--texto); border: 2px solid var(--panel-linea); }
+.btn.sec:hover:not(:disabled) { background: var(--panel); }
+.btn.grande { font-size: 1.15rem; padding: 0.95rem 1.4rem; }
+.btn.mini { padding: 0.45rem 0.8rem; border-radius: 9px; }
+#salaInfo { color: var(--suave); min-height: 1.5em; margin: 0; }
+
+/* ---------- partida ---------- */
+#game { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 1.25rem; padding: 1rem; min-height: 100vh; align-items: start; }
+.tablero-wrap { display: grid; place-items: center; }
+#board { width: min(100%, calc(100vh - 2rem)); height: auto; aspect-ratio: 1; filter: drop-shadow(0 14px 0 rgba(0,0,0,.28)); }
+.piece { transition: transform .8s cubic-bezier(.22,.75,.25,1); }
+.piece .halo { fill: none; stroke: #fff; stroke-width: 3; opacity: 0; }
+.piece.movable { cursor: pointer; }
+.piece.movable .halo { opacity: 1; animation: latido 1.1s ease-in-out infinite; }
+.piece .num { fill: #fff; pointer-events: none; }
+.piece.c-amarillo .num { fill: #2a1d00; }
+.piece .shine { fill: #fff; opacity: .38; pointer-events: none; }
+.ghost-g { cursor: pointer; }
+.ghost { fill: rgba(255,255,255,.25); stroke: #0f1b2d; stroke-width: 3; stroke-dasharray: 6 4; transition: fill .15s; }
+.ghost-g:hover .ghost, .ghost-g:focus-visible .ghost { fill: rgba(255,255,255,.7); stroke-dasharray: none; }
+.ghost-g:focus-visible { outline: none; }
+.ghost-badge { fill: #0f1b2d; }
+.ghost-num { fill: #fff; pointer-events: none; }
+@keyframes latido { 50% { opacity: .3; } }
+
+aside.lateral {
+  background: var(--panel); border: 2px solid var(--panel-linea); border-radius: 20px; padding: 1.25rem;
+  display: grid; gap: 1.1rem; position: sticky; top: 1rem; max-height: calc(100vh - 2rem);
+  grid-template-rows: auto auto auto auto auto minmax(0, 1fr);
+}
+.turno-titulo { font: 800 1.7rem/1.1 var(--display); margin: 0; letter-spacing: -0.01em; }
+.turno-sub { margin: 0.35rem 0 0; color: var(--suave); min-height: 1.5em; }
+.dados { display: flex; align-items: center; gap: 0.9rem; }
+.die {
+  width: 62px; height: 62px; border-radius: 14px; background: #fff; padding: 9px;
+  display: grid; grid-template: repeat(3, 1fr) / repeat(3, 1fr);
+  box-shadow: inset 0 -5px 0 rgba(0,0,0,.14); transition: opacity .2s, filter .2s;
+}
+.die i { width: 11px; height: 11px; border-radius: 50%; background: transparent; place-self: center; }
+.die i.on { background: var(--tinta); }
+.die.vacio { background: var(--panel-linea); box-shadow: none; }
+.die.usado { opacity: .35; filter: grayscale(1); }
+.die.rueda { animation: rodar .8s cubic-bezier(.2,.8,.3,1); }
+@keyframes rodar { 0% { transform: rotate(-200deg) scale(.5); } 70% { transform: rotate(14deg) scale(1.08); } 100% { transform: none; } }
+.dados-pie { flex: 1; min-width: 0; }
+.dados-pie .btn { width: 100%; }
+.bono { background: var(--amarillo); color: var(--tinta); font-weight: 700; padding: 0.55rem 0.8rem; border-radius: 12px; margin: 0; }
+#chooser { background: var(--mesa); border-radius: 12px; padding: 0.8rem; display: grid; gap: 0.6rem; }
+#chooser p { margin: 0; font-weight: 700; }
+#chooser .opciones { display: flex; gap: 0.45rem; flex-wrap: wrap; }
+.lista-jug { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.45rem; }
+.lista-jug li { display: grid; grid-template-columns: 22px 1fr auto; align-items: center; gap: 0.6rem; padding: 0.45rem 0.6rem; border-radius: 10px; border-left: 6px solid transparent; }
+.lista-jug li.turno { background: var(--mesa); border-left-color: var(--c); }
+.lista-jug .pt { width: 22px; height: 22px; border-radius: 50%; background: var(--c); border: 3px solid rgba(0,0,0,.28); }
+.lista-jug .meta { color: var(--suave); font-size: 0.9rem; }
+.lobby-acc { display: flex; gap: 0.6rem; flex-wrap: wrap; align-items: end; }
+.bot-diff { display: grid; gap: 0.25rem; color: var(--suave); font-size: .9rem; font-weight: 700; }
+.bot-diff select { background: var(--mesa); color: var(--texto); border: 2px solid var(--panel-linea); border-radius: 10px; padding: .65rem .75rem; min-width: 145px; }
+#log { list-style: none; margin: 0; padding: 0; overflow-y: auto; min-height: 90px; display: grid; align-content: start; gap: 0.3rem; font-size: 0.93rem; }
+#log li { color: var(--suave); }
+#log li.fuerte { color: var(--texto); font-weight: 700; }
+#toast { position: fixed; left: 50%; bottom: 1.2rem; transform: translateX(-50%); background: #fff; color: var(--tinta); font-weight: 700; padding: 0.7rem 1.1rem; border-radius: 12px; z-index: 30; max-width: 90vw; }
+#overlay { position: fixed; inset: 0; background: rgba(10,18,32,.82); display: grid; place-items: center; z-index: 20; padding: 1.5rem; text-align: center; }
+#overlay .caja { display: grid; gap: 1.2rem; justify-items: center; max-width: 30rem; }
+#overlay h2 { font: 800 clamp(2.2rem, 7vw, 3.6rem)/1 var(--display); margin: 0; }
+#overlay .ficha-gana { width: 90px; height: 90px; border-radius: 50%; background: var(--c); border: 6px solid rgba(0,0,0,.28); box-shadow: inset -9px -12px 0 rgba(0,0,0,.18), inset 9px 10px 0 rgba(255,255,255,.28); }
+
+@media (max-width: 900px) {
+  #game { grid-template-columns: 1fr; }
+  aside.lateral { position: static; max-height: none; }
+  #board { width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .piece { transition: none; }
+  .piece.movable .halo, .die.rueda { animation: none; }
+}
+
+/* ---------- cuentas y estadísticas ---------- */
+.cuenta { display: grid; gap: 0.8rem; background: var(--panel); border: 2px solid var(--panel-linea); border-radius: 14px; padding: 1rem; }
+.cuenta[hidden] { display: none; }
+.tabs { display: flex; gap: 0.35rem; flex-wrap: wrap; }
+.tab { border: 2px solid var(--panel-linea); background: transparent; color: var(--suave); border-radius: 10px; padding: 0.4rem 0.8rem; font-weight: 700; cursor: pointer; }
+.tab.on { background: #fff; color: var(--tinta); border-color: #fff; }
+.cuenta-dentro { display: flex; align-items: center; justify-content: space-between; gap: 0.8rem; flex-wrap: wrap; }
+.cuenta-dentro strong { font: 800 1.2rem var(--display); }
+.enlace { background: none; border: 0; color: var(--suave); text-decoration: underline; cursor: pointer; padding: 0; justify-self: start; }
+input[type=password] { background: var(--mesa); border: 2px solid var(--panel-linea); border-radius: 10px; padding: 0.7rem 0.85rem; font-size: 1.05rem; }
+input[type=password]:focus-visible { border-color: #fff; outline: none; }
+.modal { position: fixed; inset: 0; background: rgba(10,18,32,.82); display: grid; place-items: center; z-index: 25; padding: 1rem; }
+.modal-caja { background: var(--panel); border: 2px solid var(--panel-linea); border-radius: 20px; width: min(720px, 100%); max-height: calc(100vh - 2rem); overflow: auto; padding: 1.25rem; display: grid; gap: 1rem; align-content: start; }
+.modal-caja header { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+.modal-caja h2 { font: 800 1.6rem/1.1 var(--display); margin: 0; }
+.modal-caja form { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+.modal-caja form input[type=text] { flex: 1 1 160px; min-width: 0; padding: 0.55rem 0.75rem; font-size: 1rem; }
+.tabla { width: 100%; border-collapse: collapse; }
+.tabla th { text-align: left; color: var(--suave); font-weight: 700; padding: 0.4rem 0.6rem; }
+.tabla td { padding: 0.55rem 0.6rem; border-top: 1px solid var(--panel-linea); }
+.tabla td.num, .tabla th.num { text-align: right; font-variant-numeric: tabular-nums; }
+.tabla tr.yo td { background: var(--mesa); font-weight: 700; }
+.vacio-txt { color: var(--suave); margin: 0; }
+.tarjetas { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 0.6rem; }
+.tarjeta { background: var(--mesa); border-radius: 12px; padding: 0.7rem 0.85rem; }
+.tarjeta b { display: block; font: 800 1.5rem/1.1 var(--display); }
+.tarjeta span { color: var(--suave); font-size: 0.9rem; }
+.hist { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.35rem; }
+.hist li { display: grid; grid-template-columns: auto 1fr auto; gap: 0.7rem; align-items: center; background: var(--mesa); border-radius: 10px; padding: 0.5rem 0.7rem; font-size: 0.93rem; }
+.hist .res { font-weight: 800; }
+.hist .res.gano { color: #5fd38d; }
+.hist .res.perdio { color: #ff8f7d; }
+.barra { position: relative; height: 22px; border-radius: 11px; background: var(--mesa); overflow: hidden; }
+.barra i { position: absolute; inset: 0 auto 0 0; background: var(--amarillo); border-radius: 11px; }
+.barra u { position: absolute; top: -3px; bottom: -3px; width: 3px; background: #fff; }
+.prob-grande { font: 800 2.6rem/1 var(--display); margin: 0; }
+.detalle { color: var(--suave); margin: 0.2rem 0 0; }
+</style>
+</head>
+<body>
+
+<!-- ============ Entrada ============ -->
+<main id="join">
+  <div class="join-box">
+    <h1 class="titulo" aria-label="Parqués"><span>P</span><span>a</span><span>r</span><span>q</span><span>u</span><span>é</span><span>s</span></h1>
+    <p class="lema">Parqués en red para dos a cuatro jugadores. Elige un nombre y un color para entrar a la sala.</p>
+    <form class="entrada" id="formEntrada" autocomplete="off">
+      <section class="cuenta" id="cuenta" hidden aria-label="Cuenta">
+        <div id="cuentaFuera" style="display:grid;gap:0.8rem">
+          <div class="tabs" role="tablist">
+            <button type="button" class="tab on" id="tabLogin" role="tab" aria-selected="true">Iniciar sesión</button>
+            <button type="button" class="tab" id="tabRegistro" role="tab" aria-selected="false">Registrarme</button>
+          </div>
+          <label class="campo">Usuario
+            <input type="text" id="usuario" maxlength="20" autocomplete="username" spellcheck="false">
+          </label>
+          <label class="campo">Contraseña
+            <input type="password" id="clave" maxlength="128" autocomplete="current-password">
+            <small id="ayudaClave">Mínimo 6 caracteres. Usuario: 3 a 20 letras, números, punto, guion o guion bajo.</small>
+          </label>
+          <button type="button" class="btn" id="btnAuth">Iniciar sesión</button>
+          <button type="button" class="enlace" id="btnInvitado" hidden>Prefiero jugar como invitado</button>
+        </div>
+        <div class="cuenta-dentro" id="cuentaDentro" hidden>
+          <span>Sesión iniciada como <strong id="cuentaNombre"></strong></span>
+          <button type="button" class="btn sec mini" id="btnLogout">Cerrar sesión</button>
+        </div>
+      </section>
+      <label class="campo" id="campoNombre">Nombre de usuario
+        <input type="text" id="nombre" maxlength="20">
+      </label>
+      <fieldset>
+        <legend>Color de tus fichas</legend>
+        <div class="colores" id="colores"></div>
+      </fieldset>
+      <label class="campo">Servidor
+        <input type="text" id="host" spellcheck="false">
+        <small>Dirección y puerto del servidor, por ejemplo 192.168.1.20:5050</small>
+      </label>
+      <button class="btn grande" type="submit" id="btnEntrar">Entrar a la sala</button>
+      <p id="salaInfo" aria-live="polite"></p>
+    </form>
+    <button type="button" class="btn sec" id="btnStatsJoin" hidden style="margin-top:1rem">Ranking y estadísticas</button>
+  </div>
+</main>
+
+<!-- ============ Partida ============ -->
+<main id="game" hidden>
+  <div class="tablero-wrap">
+    <svg id="board" viewBox="0 0 760 760" role="img" aria-label="Tablero de parqués"></svg>
+  </div>
+
+  <aside class="lateral">
+    <div aria-live="polite">
+      <h2 class="turno-titulo" id="turnoTitulo"></h2>
+      <p class="turno-sub" id="turnoSub"></p>
+    </div>
+
+    <div class="dados">
+      <div class="die vacio" id="die0"></div>
+      <div class="die vacio" id="die1"></div>
+      <div class="dados-pie">
+        <button class="btn" id="btnRoll" disabled>Lanzar dados</button>
+      </div>
+    </div>
+
+    <p class="bono" id="bonoPill" hidden></p>
+
+    <div id="chooser" hidden>
+      <p id="chooserTxt"></p>
+      <div class="opciones" id="chooserOps"></div>
+    </div>
+
+    <div>
+      <ul class="lista-jug" id="jugadores"></ul>
+      <div class="lobby-acc" id="lobbyAcc" hidden style="margin-top:1rem">
+        <label class="bot-diff" for="botDifficulty">Dificultad de los bots
+          <select id="botDifficulty">
+            <option value="facil">Fácil</option>
+            <option value="medio" selected>Medio</option>
+            <option value="extremo">Extremo</option>
+          </select>
+        </label>
+        <button class="btn" id="btnStart" disabled>Iniciar partida</button>
+        <button class="btn sec" id="btnBot">Añadir bot</button>
+      </div>
+      <button type="button" class="btn sec mini" id="btnStatsGame" hidden style="margin-top:0.8rem">Ranking y estadísticas</button>
+    </div>
+
+    <ol id="log" aria-label="Historial de la partida"></ol>
+  </aside>
+</main>
+
+<div class="modal" id="statsModal" hidden role="dialog" aria-modal="true" aria-labelledby="statsTitulo">
+  <div class="modal-caja">
+    <header>
+      <h2 id="statsTitulo">Estadísticas</h2>
+      <button type="button" class="btn sec mini" id="statsCerrar">Cerrar</button>
+    </header>
+    <div class="tabs" role="tablist">
+      <button type="button" class="tab on" data-tab="ranking" role="tab">Ranking</button>
+      <button type="button" class="tab" data-tab="stats" role="tab">Jugador</button>
+      <button type="button" class="tab" data-tab="prob" role="tab">Probabilidad de ganar</button>
+    </div>
+    <section data-panel="ranking"><div id="rankingBox"></div></section>
+    <section data-panel="stats" hidden>
+      <form id="statsForm"><input type="text" id="statsUser" placeholder="Nombre de usuario" maxlength="20" aria-label="Usuario"><button class="btn mini" type="submit">Ver</button></form>
+      <div id="statsBox"></div>
+      <div id="historyBox"></div>
+    </section>
+    <section data-panel="prob" hidden>
+      <form id="probForm">
+        <input type="text" id="probUser" placeholder="Jugador" maxlength="20" aria-label="Jugador">
+        <input type="text" id="probRivals" placeholder="Rivales (opcional, separados por coma)" aria-label="Rivales">
+        <button class="btn mini" type="submit">Calcular</button>
+      </form>
+      <p class="detalle">Sin rivales se supone una mesa de 4 contra jugadores promedio.</p>
+      <div id="probBox"></div>
+    </section>
+  </div>
+</div>
+
+<div id="overlay" hidden></div>
+<div id="toast" role="status" hidden></div>
+
+<script>
+"use strict";
+
+/* ======================================================================
+   Tablero (viewBox 760 x 760). Cruz de cuatro brazos de 3 columnas y 8 filas.
+   Cada esquina del bloque central es un abanico de 7 casillas.
+   Circuito de 96 casillas = 4 x (8 + 1 + 8 + 7), en sentido antihorario:
+     brazo superior (amarillo), izquierdo (verde), inferior (rojo), derecho (azul).
+   La casilla global g = cuadrante*24 + k. En el cuadrante 0 (amarillo):
+     k 0..4   columna izquierda del brazo superior, filas 4 a 8 (k=0: salida)
+     k 5..11  abanico superior izquierdo
+     k 12..19 columna superior del brazo izquierdo, hacia afuera
+     k 20     extremo del brazo izquierdo
+     k 21..23 columna inferior del brazo izquierdo, filas 1 a 3
+   Los demás cuadrantes son el mismo dibujo girado 90 grados.
+   ====================================================================== */
+const COLORS = ["amarillo", "verde", "rojo", "azul"];
+const HEX  = { amarillo: "#e8b824", verde: "#2f9150", rojo: "#d8432c", azul: "#2d6cbb" };
+const DARK = { amarillo: "#9c7510", verde: "#1c6234", rojo: "#8f2616", azul: "#194682" };
+const NS = "http://www.w3.org/2000/svg";
+const C = 380, E = 34, HB = 102, A = 68;      // centro, margen, mitad del bloque central, ancho de columna
+const B = (C - HB - E) / 8;                   // alto de cada fila del brazo
+const X0 = C - HB, X1 = C - HB + A, X2 = C + HB - A, X3 = C + HB;   // 278, 346, 414, 482
+
+let cfg = { circuit_len: 96, lane_len: 8, quadrant_len: 24, lane_start: 93, goal_progress: 101,
+            safe_offsets: [14, 20], capture_bonus: 10, barriers: true, colors: COLORS };
+
+const rect = (x0, y0, x1, y1) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
+const rotP = (q, p) => { let dx = p[0] - C, dy = p[1] - C; for (let i = 0; i < q; i++) [dx, dy] = [dy, -dx]; return [C + dx, C + dy]; };
+const rotV = (q, v) => { let [x, y] = v; for (let i = 0; i < q; i++) [x, y] = [y, -x]; return [x, y]; };
+const centroid = poly => [poly.reduce((s, p) => s + p[0], 0) / poly.length, poly.reduce((s, p) => s + p[1], 0) / poly.length];
+const pts = poly => poly.map(p => p[0].toFixed(1) + "," + p[1].toFixed(1)).join(" ");
+
+// celdas del brazo superior y del brazo izquierdo (fila r = 1 es la del extremo)
+const topL = r => rect(X0, E + (r - 1) * B, X1, E + r * B);
+const topM = r => rect(X1, E + (r - 1) * B, X2, E + r * B);
+const leftTop = r => rect(E + (r - 1) * B, X0, E + r * B, X1);
+const leftMid = r => rect(E + (r - 1) * B, X1, E + r * B, X2);
+const leftBot = r => rect(E + (r - 1) * B, X2, E + r * B, X3);
+
+// abanico: 7 cuñas que rodean el vértice (x1,y1), el más cercano al centro
+
+// Abanico: 7 divisiones con apertura desde la esquina exterior
+function fan(x0, y0, x1, y1) {
+  const s = x1 - x0, n = 7, out = [];
+
+  const hit = phi => {
+    const sn = Math.sin(phi);
+    const cs = Math.cos(phi);
+
+    const t = Math.min(
+      cs > 1e-9 ? s / cs : Infinity,
+      sn > 1e-9 ? s / sn : Infinity
+    );
+
+    return {
+      p: [x0 + t * cs, y0 + t * sn],
+      t
+    };
+  };
+
+  for (let k = 0; k < n; k++) {
+    const a = (k * Math.PI) / 2 / n;
+    const b = ((k + 1) * Math.PI) / 2 / n;
+    const m = (a + b) / 2;
+
+    const poly = [[x0, y0], hit(a).p];
+
+    if (a < Math.PI / 4 && b > Math.PI / 4) {
+      poly.push([x1, y1]);
+    }
+
+    poly.push(hit(b).p);
+
+    const tm = hit(m).t * 0.6;
+
+    out.push({
+      poly,
+      fan: true,
+      mid: [
+        x0 + tm * Math.cos(m),
+        y0 + tm * Math.sin(m)
+      ],
+      axis: [Math.cos(m), Math.sin(m)]
+    });
+  }
+
+  return out;
+}
+
+
+function unit0() {                            // las 24 casillas del cuadrante amarillo, en orden de recorrido
+  const cells = [];
+  for (let r = 4; r <= 8; r++) cells.push({ poly: topL(r), arm: 0 });
+  fan(X0, X0, X1, X1).forEach(w => cells.push(w));
+  for (let r = 8; r >= 1; r--) cells.push({ poly: leftTop(r), arm: 1 });
+  cells.push({ poly: leftMid(1), arm: 1 });
+  for (let r = 1; r <= 3; r++) cells.push({ poly: leftBot(r), arm: 1 });
+  return cells;
+}
+
+const RING = [];                              // g -> casilla dibujada
+const LANES = [[], [], [], []];               // cuadrante -> índice de pasillo -> casilla dibujada
+(function buildGeometry() {
+  const u = unit0();
+  for (let q = 0; q < 4; q++) {
+    u.forEach((c, k) => {
+      const poly = c.poly.map(p => rotP(q, p));
+      const mid = c.mid ? rotP(q, c.mid) : centroid(poly);
+      const arm = c.fan ? null : (c.arm + q) % 4;
+      const axis = c.fan ? rotV(q, c.axis) : rotV(arm, [1, 0]);
+      RING[q * 24 + k] = { poly, x: mid[0], y: mid[1], ax: axis[0], ay: axis[1], arm, k, q, fan: !!c.fan };
+    });
+    for (let i = 0; i < 8; i++) {
+      const base = i < 7 ? topM(i + 2) : rect(X1, X0, X2, X1);
+      const poly = base.map(p => rotP(q, p)), mid = centroid(poly), axis = rotV(q, [1, 0]);
+      LANES[q][i] = { poly, x: mid[0], y: mid[1], ax: axis[0], ay: axis[1], q, i };
+    }
+  }
+})();
+
+const LANE_DIR = [[0, -1], [-1, 0], [0, 1], [1, 0]];       // desde el centro hacia el pasillo de cada cuadrante
+const jailCenter = q => rotP(q, [156, 156]);
+const SLOT0 = [[-38, -38], [38, -38], [-38, 38], [38, 38]];
+const jailSlot = (q, id) => { const c = jailCenter(q), d = rotV(q, SLOT0[id % 4]); return [c[0] + d[0], c[1] + d[1]]; };
+function goalSlot(q, id) {
+  const d = LANE_DIR[q], perp = [-d[1], d[0]], k = (id - 1.5) * 11;
+  return [C + d[0] * 27 + perp[0] * k, C + d[1] * 27 + perp[1] * k];
+}
+
+/* posición de una ficha: { x, y, ax, ay, key } (key agrupa fichas que comparten casilla) */
+function basePos(q, pc) {
+  if (pc.zone === "jail") { const [x, y] = jailSlot(q, pc.id); return { x, y, ax: 1, ay: 0, key: null }; }
+  if (pc.zone === "goal") { const [x, y] = goalSlot(q, pc.id); return { x, y, ax: 1, ay: 0, key: null }; }
+  if (pc.zone === "lane") { const c = LANES[q][pc.index]; return { x: c.x, y: c.y, ax: c.ax, ay: c.ay, key: `l${q}:${pc.index}` }; }
+  const c = RING[pc.square];
+  return { x: c.x, y: c.y, ax: c.ax, ay: c.ay, key: `c${pc.square}` };
+}
+function posForProgress(q, p, id) {
+  if (p >= cfg.goal_progress) return basePos(q, { zone: "goal", id });
+  if (p >= cfg.lane_start) return basePos(q, { zone: "lane", index: p - cfg.lane_start, id });
+  return basePos(q, { zone: "circuit", square: (q * cfg.quadrant_len + p) % cfg.circuit_len, id });
+}
+
+/* ====================================================================== */
+const $ = (s, r = document) => r.querySelector(s);
+function svgEl(tag, attrs, parent) {
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(e);
+  return e;
+}
+function label(parent, x, y, str, o = {}) {
+  const t = svgEl("text", { x, y, "text-anchor": "middle", "dominant-baseline": "central",
+                            "font-size": o.size || 9, "font-weight": 800, "font-family": "Atkinson Hyperlegible, Segoe UI, sans-serif",
+                            fill: o.fill || "#3b2f1a", "letter-spacing": o.ls ?? 0.6, "pointer-events": "none" }, parent);
+  if (o.rot) t.setAttribute("transform", `rotate(${o.rot} ${x} ${y})`);
+  t.textContent = str;
+  return t;
+}
+
+let ws = null, wsHost = null, pendingJoin = null, pollTimer = null;
+let me = null, state = null, legal = [];
+let lastRoll = null;                       // { player, dice, fromTurn }
+const pieceEls = new Map();
+let ghostLayer = null, pieceLayer = null, barrierLayer = null, jailNames = [];
+
+/* ---------------- Dibujo del tablero ---------------- */
+function drawIcon(parent, q, x, y) {                 // pequeña ilustración por esquina (instrumentos y sombrero vueltiao)
+  const g = svgEl("g", { transform: `translate(${x} ${y}) scale(0.72)`, opacity: 0.6 }, parent);
+  if (q === 0) {                                      // guitarra
+    g.setAttribute("transform", `translate(${x} ${y}) rotate(-35) scale(0.72)`);
+    svgEl("rect", { x: -4, y: -50, width: 8, height: 36, fill: "#3d2312" }, g);
+    svgEl("rect", { x: -7, y: -60, width: 14, height: 12, rx: 3, fill: "#2a1608" }, g);
+    svgEl("ellipse", { cx: 0, cy: -2, rx: 14, ry: 15, fill: "#8a4b24" }, g);
+    svgEl("ellipse", { cx: 0, cy: 20, rx: 20, ry: 22, fill: "#8a4b24" }, g);
+    svgEl("circle", { cx: 0, cy: 12, r: 6.5, fill: "#2a1608" }, g);
+  } else if (q === 1) {                               // tambor
+    svgEl("rect", { x: -24, y: -16, width: 48, height: 38, fill: "#a9561a" }, g);
+    svgEl("ellipse", { cx: 0, cy: 22, rx: 24, ry: 8, fill: "#8a4513" }, g);
+    svgEl("ellipse", { cx: 0, cy: -16, rx: 24, ry: 9, fill: "#efe0b8" }, g);
+    svgEl("path", { d: "M-24 -10 L-12 20 L0 -10 L12 20 L24 -10", fill: "none", stroke: "#f6ead0", "stroke-width": 3 }, g);
+  } else if (q === 2) {                               // acordeón
+    svgEl("rect", { x: -38, y: -24, width: 14, height: 48, rx: 3, fill: "#26262b" }, g);
+    svgEl("rect", { x: 24, y: -24, width: 14, height: 48, rx: 3, fill: "#26262b" }, g);
+    svgEl("rect", { x: -24, y: -20, width: 48, height: 40, fill: "#f5f1e6" }, g);
+    for (let i = -18; i <= 18; i += 6) svgEl("line", { x1: i, y1: -20, x2: i, y2: 20, stroke: "#9a2a1a", "stroke-width": 2 }, g);
+  } else {                                            // sombrero vueltiao: copa alta con rayas y ala ancha
+    svgEl("path", { d: "M-20 8 C-22 -58, 22 -58, 20 8 Z", fill: "#f1e7c8", stroke: "#1b1b1b", "stroke-width": 2.5 }, g);
+    svgEl("path", { d: "M-20 0 H20 M-20.5 -11 H20.5 M-19 -22 H19 M-15 -33 H15", stroke: "#1b1b1b", "stroke-width": 3.5, "stroke-dasharray": "5 3" }, g);
+    svgEl("ellipse", { cx: 0, cy: 10, rx: 44, ry: 10, fill: "#f1e7c8", stroke: "#1b1b1b", "stroke-width": 2.5 }, g);
+    svgEl("ellipse", { cx: 0, cy: 10, rx: 35, ry: 6, fill: "none", stroke: "#1b1b1b", "stroke-width": 3.5, "stroke-dasharray": "5 4" }, g);
+  }
+}
+
+function buildBoard() {
+  const svg = $("#board");
+  svg.replaceChildren();
+  pieceEls.clear();
+
+  // marco de madera
+  const defs = svgEl("defs", {}, svg);
+  const lg = svgEl("linearGradient", { id: "madera", x1: 0, y1: 0, x2: 1, y2: 1 }, defs);
+  svgEl("stop", { offset: "0", "stop-color": "#dcb277" }, lg);
+  svgEl("stop", { offset: "0.5", "stop-color": "#c99a5b" }, lg);
+  svgEl("stop", { offset: "1", "stop-color": "#b98a4c" }, lg);
+  svgEl("rect", { x: 0, y: 0, width: 760, height: 760, rx: 16, fill: "url(#madera)" }, svg);
+  for (let i = 0; i < 16; i++) {
+    const y = 6 + i * 48 + (i % 3) * 5;
+    svgEl("path", { d: `M0 ${y} C 190 ${y + 7}, 520 ${y - 7}, 760 ${y + 3}`, fill: "none", stroke: "#7a4a1d", "stroke-opacity": 0.14, "stroke-width": 1.6 }, svg);
+  }
+  svgEl("rect", { x: 3, y: 3, width: 754, height: 754, rx: 14, fill: "none", stroke: "#f3d8a8", "stroke-opacity": 0.55, "stroke-width": 2 }, svg);
+  svgEl("rect", { x: E - 7, y: E - 7, width: 692 + 14, height: 692 + 14, rx: 6, fill: "#7a1f1f" }, svg);
+  svgEl("rect", { x: E, y: E, width: 692, height: 692, rx: 3, fill: "#efe6cf" }, svg);
+
+  // cárceles: una por esquina, con su color, fleco de "pintao" y un instrumento
+  jailNames = [];
+  for (let q = 0; q < 4; q++) {
+    const c = jailCenter(q), col = COLORS[q];
+    const tl = rotP(q, [E + 3, E + 3]), br = rotP(q, [E + 241, E + 241]);
+    const x = Math.min(tl[0], br[0]), y = Math.min(tl[1], br[1]);
+    svgEl("rect", { x, y, width: 238, height: 238, rx: 26, fill: HEX[col], stroke: DARK[col], "stroke-width": 3 }, svg);
+    svgEl("rect", { x: x + 11, y: y + 11, width: 216, height: 216, rx: 18, fill: "none", stroke: "#fff", "stroke-width": 7, "stroke-dasharray": "9 9", "stroke-opacity": 0.85 }, svg);
+    svgEl("rect", { x: x + 11, y: y + 11, width: 216, height: 216, rx: 18, fill: "none", stroke: "#111", "stroke-width": 7, "stroke-dasharray": "9 9", "stroke-dashoffset": 9, "stroke-opacity": 0.55 }, svg);
+    const ic = rotP(q, [84, 88]);
+    drawIcon(svg, q, ic[0], ic[1]);
+    for (let s = 0; s < 4; s++) {
+      const [hx, hy] = jailSlot(q, s);
+      svgEl("circle", { cx: hx, cy: hy, r: 25, fill: "#000", "fill-opacity": 0.28 }, svg);
+      svgEl("circle", { cx: hx, cy: hy, r: 22, fill: "#fff", "fill-opacity": 0.32 }, svg);
+    }
+    const ly = c[1] < C ? 248 : 760 - 248;
+    jailNames.push(label(svg, c[0], ly, "", { size: 17, fill: "#fff", ls: 0.5 }));
+    jailNames[q].setAttribute("stroke", "rgba(0,0,0,.45)");
+    jailNames[q].setAttribute("stroke-width", 3);
+    jailNames[q].setAttribute("paint-order", "stroke");
+  }
+
+  // pasillos de color
+  for (let q = 0; q < 4; q++) {
+    LANES[q].forEach(c => {
+      const ult = c.i === 7;
+      svgEl("polygon", { points: pts(c.poly), fill: HEX[COLORS[q]], stroke: DARK[COLORS[q]], "stroke-width": 1.4,
+                         "fill-opacity": ult ? 1 : 0.92 }, svg);
+      if (ult) label(svg, c.x, c.y, "LLEGADA", { size: 10, fill: "#fff", rot: -90 * q });
+    });
+  }
+
+  // circuito
+  const safe = new Set(cfg.safe_offsets);
+
+  RING.forEach(c => {
+    const salida = !c.fan && c.k === 0;
+    const seg = !c.fan && safe.has(c.k);
+
+    // Dibuja cada casilla. En los abanicos se refuerzan las divisiones
+    // diagonales sin colorearlas como seguros ni dibujar estrellas.
+    svgEl("polygon", {
+      points: pts(c.poly),
+      fill: salida ? HEX[COLORS[c.q]] : seg ? "#e4dcc0" : "#fffdf5",
+      stroke: c.fan ? "#766447" : salida ? DARK[COLORS[c.q]] : "#6b5a3e",
+      "stroke-width": c.fan ? 1.6 : 1.2,
+      "stroke-linejoin": "round"
+    }, svg);
+
+    // Las etiquetas y los seguros se aplican solo a casillas normales.
+    if (!c.fan && salida) {
+      label(svg, c.x, c.y, "SALIDA", {
+        size: 8.5,
+        fill: "#fff",
+        rot: -90 * c.arm
+      });
+    } else if (!c.fan && seg) {
+      label(svg, c.x, c.y, "SEGURO", {
+        size: 8.5,
+        rot: -90 * c.arm
+      });
+    }
+  });
+
+  // centro: medallón con los cuatro colores
+  svgEl("circle", { cx: C, cy: C, r: 49, fill: "#f6efd9", stroke: "#7a1f1f", "stroke-width": 4 }, svg);
+  const d = 40 * Math.SQRT1_2;
+  const sectors = [
+    [`M${C} ${C} L${C - d} ${C - d} A40 40 0 0 1 ${C + d} ${C - d} Z`, "amarillo"],
+    [`M${C} ${C} L${C - d} ${C + d} A40 40 0 0 1 ${C - d} ${C - d} Z`, "verde"],
+    [`M${C} ${C} L${C + d} ${C + d} A40 40 0 0 1 ${C - d} ${C + d} Z`, "rojo"],
+    [`M${C} ${C} L${C + d} ${C - d} A40 40 0 0 1 ${C + d} ${C + d} Z`, "azul"],
+  ];
+  sectors.forEach(([dd, col]) => svgEl("path", { d: dd, fill: HEX[col], stroke: "#fff", "stroke-width": 1.5 }, svg));
+  svgEl("circle", { cx: C, cy: C, r: 9, fill: "#f6efd9", stroke: "#7a1f1f", "stroke-width": 2 }, svg);
+
+  barrierLayer = svgEl("g", {}, svg);
+  pieceLayer = svgEl("g", {}, svg);
+  ghostLayer = svgEl("g", {}, svg);                     // encima: sus casillas de destino se pueden pulsar
+}
+
+function ensurePiece(player, pc) {
+  const key = `${player.name}:${pc.id}`;
+  let g = pieceEls.get(key);
+  if (!g) {
+    g = svgEl("g", { class: `piece c-${player.color}` }, pieceLayer);
+    g.dataset.key = key;
+    svgEl("circle", { class: "halo", r: 18, fill: "none", stroke: "#fff", "stroke-width": 3 }, g);
+    svgEl("circle", { r: 12.5, fill: HEX[player.color], stroke: DARK[player.color], "stroke-width": 3 }, g);
+    svgEl("circle", { class: "shine", cx: -4, cy: -4.5, r: 4, fill: "#fff", "fill-opacity": 0.38 }, g);
+    const t = svgEl("text", { class: "num", y: 0.5, "text-anchor": "middle", "dominant-baseline": "central",
+                              "font-size": 13, "font-weight": 800, fill: player.color === "amarillo" ? "#2a1d00" : "#fff",
+                              "font-family": "Bricolage Grotesque, Trebuchet MS, sans-serif" }, g);
+    t.textContent = pc.id + 1;
+    g.addEventListener("click", () => onPieceClick(key));
+    g.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onPieceClick(key); } });
+    g.addEventListener("mouseenter", () => hoverPiece(key));
+    g.addEventListener("mouseleave", unhoverPiece);
+    pieceEls.set(key, g);
+  }
+  return g;
+}
+
+function movablePieces() {
+  const set = new Set();
+  if (!state || state.current !== me) return set;
+  if (state.step === "move") legal.forEach(m => set.add(m.piece_id));
+  return set;
+}
+
+function renderBoard() {
+  if (!state) return;
+  const movable = movablePieces();
+  const seen = new Set();
+
+  // agrupar por casilla para separar fichas que comparten casilla
+  const groups = new Map();
+  const items = [];
+  state.players.forEach(pl => pl.pieces.forEach(pc => {
+    const pos = basePos(pl.quadrant, pc);
+    const it = { pl, pc, pos };
+    items.push(it);
+    if (pos.key) { if (!groups.has(pos.key)) groups.set(pos.key, []); groups.get(pos.key).push(it); }
+  }));
+
+  barrierLayer.replaceChildren();
+  groups.forEach((list, key) => {
+    list.sort((a, b) => a.pl.quadrant - b.pl.quadrant || a.pc.id - b.pc.id);
+    list.forEach((it, i) => { it.off = (i - (list.length - 1) / 2) * 27; });
+    const dueno = list[0].pl.name;
+    if (key[0] === "c" && list.length >= 2 && list.every(it => it.pl.name === dueno)) {   // bloqueo: 2 fichas del mismo color
+      const cell = RING[+key.slice(1)];
+      svgEl("polygon", { points: pts(cell.poly), fill: HEX[list[0].pl.color], "fill-opacity": 0.45,
+                         stroke: DARK[list[0].pl.color], "stroke-width": 3.5, "stroke-linejoin": "round" }, barrierLayer);
+    }
+  });
+
+  items.forEach(({ pl, pc, pos, off }) => {
+    seen.add(`${pl.name}:${pc.id}`);
+    const g = ensurePiece(pl, pc);
+    const x = pos.x + (off || 0) * pos.ax, y = pos.y + (off || 0) * pos.ay;
+    g.style.transform = `translate(${x}px, ${y}px)`;
+    const mv = pl.name === me && movable.has(pc.id);
+    g.classList.toggle("movable", mv);
+    if (mv) { g.setAttribute("tabindex", "0"); g.setAttribute("role", "button"); g.setAttribute("aria-label", `Ficha ${pc.id + 1}`); }
+    else { g.removeAttribute("tabindex"); g.removeAttribute("role"); g.removeAttribute("aria-label"); }
+  });
+  for (const [k, el] of [...pieceEls]) if (!seen.has(k)) { el.remove(); pieceEls.delete(k); }
+
+  renderGhosts();
+
+  for (let q = 0; q < 4; q++) {
+    const pl = state.players.find(p => p.quadrant === q);
+    jailNames[q].textContent = pl ? pl.name : "libre";
+    jailNames[q].style.opacity = pl ? 1 : 0.5;
+  }
+}
+
+/* ---------------- Jugadas: clic en la ficha o en la casilla de destino ---------------- */
+let ghostFocus = null;                     // ficha resaltada (null = destinos de todas las fichas)
+
+function movesFor(id) { return legal.filter(m => m.piece_id === id); }
+const moveLabel = m => (m.bonus ? `+${m.steps}` : String(m.die));
+
+function renderGhosts() {
+  if (!ghostLayer) return;
+  ghostLayer.replaceChildren();
+  if (!state || !me || state.current !== me || state.step !== "move") return;
+  const mine = state.players.find(p => p.name === me);
+  // las jugadas de bono son muchas: solo se muestran para la ficha elegida
+  let ms = legal.filter(m => (ghostFocus === null ? !m.bonus : m.piece_id === ghostFocus));
+  const exits = new Set();
+  ms = ms.filter(m => {                    // sacar de la cárcel: las fichas son equivalentes, basta una opción por dado
+    if (m.kind !== "exit") return true;
+    if (exits.has(m.die)) return false;
+    exits.add(m.die); return true;
+  });
+  const groups = new Map();                // destino -> jugadas que llegan ahí
+  ms.forEach(m => {
+    const p = posForProgress(mine.quadrant, m.to_progress, m.piece_id);
+    const k = `${Math.round(p.x)},${Math.round(p.y)}`;
+    if (!groups.has(k)) groups.set(k, { x: p.x, y: p.y, moves: [] });
+    groups.get(k).moves.push(m);
+  });
+  groups.forEach(g => {
+    const etiquetas = [...new Set(g.moves.map(moveLabel))].slice(0, 3).join("/");
+    const el = svgEl("g", { class: "ghost-g", tabindex: 0, role: "button", "aria-label": `Mover a esta casilla (${etiquetas})` }, ghostLayer);
+    svgEl("circle", { class: "ghost", cx: g.x, cy: g.y, r: 17, fill: "rgba(255,255,255,.25)", stroke: "#0f1b2d", "stroke-width": 3, "stroke-dasharray": "6 4" }, el);
+    const w = 12 + 8 * etiquetas.length;
+    svgEl("rect", { class: "ghost-badge", x: g.x + 13 - w / 2 + 3, y: g.y - 25, width: w, height: 17, rx: 8.5, fill: "#0f1b2d" }, el);
+    const t = svgEl("text", { class: "ghost-num", x: g.x + 16, y: g.y - 16.5, "text-anchor": "middle", "dominant-baseline": "central",
+                              "font-size": 11, "font-weight": 800, fill: "#fff", "font-family": "Bricolage Grotesque, Trebuchet MS, sans-serif" }, el);
+    t.textContent = etiquetas;
+    el.addEventListener("click", () => onGhostClick(g.moves));
+    el.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onGhostClick(g.moves); } });
+  });
+}
+
+function hoverPiece(key) {
+  const [name, id] = key.split(":");
+  if (name !== me || !state || state.step !== "move" || state.current !== me) return;
+  if (!$("#chooser").hidden) return;
+  ghostFocus = +id; renderGhosts();
+}
+function unhoverPiece() {
+  if (!$("#chooser").hidden) return;
+  ghostFocus = null; renderGhosts();
+}
+
+function playMove(m) {
+  hideChooser();
+  if (m.bonus) send({ type: "bonus", piece: m.piece_id, steps: m.steps });
+  else send({ type: "move", piece: m.piece_id, die: m.die });
+}
+
+function onGhostClick(ms) {
+  if (ms.length === 1) { playMove(ms[0]); return; }
+  openChooser("Varias jugadas llegan a esta casilla. ¿Cuál haces?", ms, null);
+}
+
+function onPieceClick(key) {
+  const [name, idS] = key.split(":"), id = +idS;
+  if (name !== me || !state || state.current !== me) return;
+  if (state.step !== "move") return;
+  const ms = movesFor(id);
+  if (!ms.length) return;
+  if (ms.length === 1) { playMove(ms[0]); return; }
+  openChooser(`Ficha ${id + 1}: ¿cómo la mueves?`, ms, id);
+}
+
+function openChooser(titulo, ms, focus) {
+  ghostFocus = focus; renderGhosts();
+  $("#chooserTxt").textContent = titulo;
+  const ops = $("#chooserOps");
+  ops.replaceChildren();
+  ms.forEach(m => {
+    const b = document.createElement("button");
+    b.className = "btn mini";
+    if (m.bonus) b.textContent = focus === null ? `Ficha ${m.piece_id + 1}, bono +${m.steps}` : `Bono +${m.steps}`;
+    else b.textContent = focus === null ? `Ficha ${m.piece_id + 1} con el ${m.die}` : `Dado ${m.die}`;
+    b.onclick = () => playMove(m);
+    ops.appendChild(b);
+  });
+  const c = document.createElement("button");
+  c.className = "btn mini sec"; c.textContent = "Cancelar";
+  c.onclick = hideChooser;
+  ops.appendChild(c);
+  $("#chooser").hidden = false;
+}
+function hideChooser() { $("#chooser").hidden = true; ghostFocus = null; renderGhosts(); }
+
+/* ---------------- Dados ---------------- */
+const PIPS = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
+function drawDie(el, v) {
+  el.replaceChildren();
+  el.classList.toggle("vacio", !v);
+  for (let i = 0; i < 9; i++) {
+    const p = document.createElement("i");
+    if (v && PIPS[v].includes(i)) p.className = "on";
+    el.appendChild(p);
+  }
+}
+function renderDice(animate) {
+  const d = lastRoll ? lastRoll.dice : null;
+  [0, 1].forEach(i => {
+    const el = $(`#die${i}`);
+    drawDie(el, d ? d[i] : 0);
+    el.classList.remove("usado");
+    if (animate && d) { el.classList.remove("rueda"); void el.offsetWidth; el.classList.add("rueda"); }
+  });
+  if (d && state && state.phase === "playing" && lastRoll.player === state.current && lastRoll.fromTurn) {
+    const rem = [...state.remaining];
+    d.forEach((v, i) => {
+      const k = rem.indexOf(v);
+      if (k >= 0) rem.splice(k, 1); else $(`#die${i}`).classList.add("usado");
+    });
+  }
+}
+
+/* ---------------- Panel lateral ---------------- */
+function canRoll() {
+  if (!state || !me) return false;
+  if (state.phase === "first_roll") return state.first_roll.pending.includes(me);
+  return state.phase === "playing" && state.current === me && state.step === "roll";
+}
+
+function renderSide() {
+  const s = state;
+  let t = "", sub = "";
+  if (s.phase === "waiting") {
+    t = "Sala de espera";
+    sub = s.players.length < 2 ? "Se necesitan al menos 2 jugadores." : "Cuando todos estén listos, inicia la partida.";
+  } else if (s.phase === "first_roll") {
+    if (s.first_roll.pending.includes(me)) { t = "Lanza para empezar"; sub = "El número más alto abre la partida."; }
+    else { t = "Esperando los dados"; sub = `Falta lanzar: ${s.first_roll.pending.join(", ")}.`; }
+  } else if (s.phase === "playing") {
+    if (s.current === me) {
+      if (s.step === "roll") {
+        t = "Te toca lanzar";
+        sub = s.jail_attempts_left > 0 ? `Sin fichas en juego: tienes ${s.jail_attempts_left} lanzamiento${s.jail_attempts_left > 1 ? "s" : ""} para sacar un par.` : "";
+      } else if (s.step === "move") {
+        t = "Elige tu jugada";
+        sub = (s.remaining.length ? `Dados por usar: ${s.remaining.join(" y ")}. ` : "") + "Pulsa una ficha o una casilla marcada.";
+      }
+    } else { t = `Juega ${s.current}`; sub = "Espera tu turno."; }
+  } else { t = `Ganó ${s.winner}`; sub = ""; }
+  $("#turnoTitulo").textContent = t;
+  $("#turnoSub").textContent = sub;
+
+  $("#btnRoll").disabled = !canRoll();
+
+  const bp = $("#bonoPill");
+  if (s.phase === "playing" && (s.bonus > 0 || (s.goal_bonus || 0) > 0)) {
+    bp.hidden = false;
+    const captureText = s.bonus > 0 ? `Captura: ${s.bonus} pasos` : "";
+    const goalText = (s.goal_bonus || 0) > 0 ? `Meta: ${s.goal_bonus} pasos (movimientos de 7)` : "";
+    const details = [captureText, goalText].filter(Boolean).join(" | ");
+    bp.textContent = s.current === me ? `Bonos disponibles: ${details}. Úsalos con tus otras fichas.` : `${s.current} tiene bonos: ${details}.`;
+  } else bp.hidden = true;
+
+  const ul = $("#jugadores");
+  ul.replaceChildren();
+  s.players.forEach(p => {
+    const li = document.createElement("li");
+    li.style.setProperty("--c", HEX[p.color]);
+    if (s.phase === "playing" && p.name === s.current) li.classList.add("turno");
+    const pt = document.createElement("span"); pt.className = "pt";
+    const nm = document.createElement("span"); nm.textContent = p.name + (p.name === me ? " (tú)" : "");
+    const en = p.pieces.filter(x => x.zone === "goal").length;
+    const mt = document.createElement("span"); mt.className = "meta"; mt.textContent = s.phase === "waiting" ? p.color : `${en} de 4 en meta`;
+    li.append(pt, nm, mt);
+    ul.appendChild(li);
+  });
+
+  const lobby = s.phase === "waiting";
+  $("#lobbyAcc").hidden = !lobby;
+  $("#btnStart").disabled = s.players.length < 2;
+  $("#btnBot").disabled = s.players.length >= 4;
+  if (s.bot_difficulty) $("#botDifficulty").value = s.bot_difficulty;
+  $("#botDifficulty").disabled = !lobby;
+
+  const ov = $("#overlay");
+  if (s.phase === "finished") {
+    const w = s.players.find(p => p.name === s.winner);
+    ov.replaceChildren();
+    const box = document.createElement("div"); box.className = "caja";
+    const f = document.createElement("div"); f.className = "ficha-gana"; f.style.setProperty("--c", HEX[w.color]);
+    const h = document.createElement("h2"); h.textContent = s.winner === me ? "¡Ganaste!" : `Ganó ${s.winner}`;
+    const b = document.createElement("button"); b.className = "btn grande"; b.textContent = "Nueva partida";
+    b.onclick = () => send({ type: "new_game" });
+    box.append(f, h, b); ov.appendChild(box); ov.hidden = false;
+  } else ov.hidden = true;
+}
+
+/* ---------------- Historial ---------------- */
+function fmt(e) {
+  const f = n => n + 1;
+  switch (e.type) {
+    case "player_joined": return [`${e.player} entró con el color ${e.color}.`, 0];
+    case "player_left": return [`${e.player} salió de la sala.`, 0];
+    case "player_disconnected": return [`${e.player} se desconectó: el servidor juega por él.`, 0];
+    case "player_reconnected": return [`${e.player} volvió a la partida.`, 0];
+    case "game_started": return [`La partida comenzó. Orden: ${e.order.join(", ")}.`, 1];
+    case "first_roll": return [`${e.player} lanzó ${e.dice[0]} y ${e.dice[1]}: suma ${e.total}.`, 0];
+    case "first_roll_tie": return [`Empate entre ${e.players.join(" y ")}: vuelven a lanzar.`, 1];
+    case "turn": return [`Turno de ${e.player}.`, 1];
+    case "dice": return [`${e.player} sacó ${e.dice[0]} y ${e.dice[1]}${e.pair ? ": ¡par!" : "."}`, 0];
+    case "move":
+      if (e.kind === "exit") return [`${e.player} saca la ficha ${f(e.piece_id)} de la cárcel.`, 0];
+      if (e.kind === "goal") return [`${e.player} lleva la ficha ${f(e.piece_id)} a la meta.`, 1];
+      if (e.bonus) return [`${e.player} usa ${e.steps} del bono con la ficha ${f(e.piece_id)}.`, 0];
+      return [`${e.player} avanza la ficha ${f(e.piece_id)} ${e.die} casillas.`, 0];
+    case "capture": return [`¡${e.by} captura una ficha de ${e.victim}! Vuelve a la cárcel.`, 1];
+    case "capture_bonus": return [`${e.player} gana ${e.amount} casillas de bono por captura.`, 1];
+    case "goal_bonus": return [`${e.player} gana 7 pasos porque la ficha ${f(e.piece_id)} llegó a la meta.`, 1];
+    case "jail_retry": return [`Sin par. Quedan ${e.attempts_left} lanzamientos.`, 0];
+    case "no_moves": return ["Sin jugadas posibles.", 0];
+    case "extra_roll": return [`${e.player} lanza otra vez por el par.`, 0];
+    case "triple_pair_penalty":
+      return [e.piece_id == null
+        ? `${e.player} sacó tres pares seguidos, pero no tenía fichas vulnerables para enviar a la cárcel.`
+        : `${e.player} sacó tres pares seguidos: la ficha ${f(e.piece_id)} (la más adelantada que aún no entró a su pasillo) vuelve a la cárcel.`, 1];
+    case "game_recorded": return [`Partida guardada en el historial (n.º ${e.game_id}).`, 0];
+    case "win": return [`${e.player} ganó la partida.`, 1];
+    default: return [e.type, 0];
+  }
+}
+function logEvents(events) {
+  const ul = $("#log");
+  events.forEach(e => {
+    const [txt, strong] = fmt(e);
+    const li = document.createElement("li");
+    li.textContent = txt;
+    if (strong) li.className = "fuerte";
+    ul.appendChild(li);
+  });
+  while (ul.children.length > 80) ul.firstChild.remove();
+  ul.scrollTop = ul.scrollHeight;
+}
+
+/* ---------------- Red ---------------- */
+function send(msg) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(msg)); }
+
+function toast(text) {
+  const t = $("#toast");
+  t.textContent = text; t.hidden = false;
+  clearTimeout(toast.h);
+  toast.h = setTimeout(() => (t.hidden = true), 3500);
+}
+
+function connect(host) {
+  if (ws) { ws.onclose = null; ws.close(); }
+  clearInterval(pollTimer);
+  wsHost = host;
+  server = { accounts: false, require_login: false }; session = null; guest = false; renderCuenta();
+  const proto = location.protocol === "https:" ? "wss" : "ws";
+  try { ws = new WebSocket(`${proto}://${host}/ws`); }
+  catch (e) { toast("Dirección de servidor inválida."); return; }
+  ws.onopen = () => {
+    $("#salaInfo").textContent = "Conectado al servidor.";
+    send({ type: "state" });
+    pollTimer = setInterval(() => { if (!me) send({ type: "state" }); }, 2000);
+    if (pendingJoin) { send(pendingJoin); pendingJoin = null; }
+  };
+  ws.onmessage = ev => handle(JSON.parse(ev.data));
+  ws.onclose = () => {
+    clearInterval(pollTimer);
+    if (!me) { $("#salaInfo").textContent = "No se pudo conectar con el servidor. Revisa la dirección y que esté en marcha."; return; }
+    const ov = $("#overlay");
+    ov.replaceChildren();
+    const box = document.createElement("div"); box.className = "caja";
+    const h = document.createElement("h2"); h.textContent = "Se perdió la conexión";
+    const p = document.createElement("p"); p.textContent = "Recarga la página y vuelve a entrar con el mismo nombre para retomar tu puesto.";
+    const b = document.createElement("button"); b.className = "btn grande"; b.textContent = "Recargar";
+    b.onclick = () => location.reload();
+    box.append(h, p, b); ov.appendChild(box); ov.hidden = false;
+  };
+}
+
+function handle(m) {
+  switch (m.type) {
+    case "joined":
+      me = m.you;
+      if (m.config) cfg = m.config;
+      try { localStorage.setItem("parques.nombre", me); } catch (e) {}
+      $("#join").hidden = true; $("#game").hidden = false;
+      buildBoard(); renderDice(false);
+      break;
+    case "update":
+      state = m.state; legal = m.legal_moves || [];
+      if (!me) { renderJoin(); break; }
+      onUpdate(m.events || []);
+      break;
+    case "hello": server = { accounts: !!m.accounts, require_login: !!m.require_login }; renderCuenta(); break;
+    case "auth_ok":
+      session = m.username; guest = false; $("#clave").value = "";
+      try { localStorage.setItem("parques.usuario", session); } catch (e) {}
+      renderCuenta(); toast(m.created ? "Cuenta creada. ¡Bienvenido!" : "Sesión iniciada.");
+      break;
+    case "logged_out": session = null; renderCuenta(); break;
+    case "ranking": renderRanking(m); break;
+    case "stats": renderStats(m); break;
+    case "history": renderHistory(m); break;
+    case "win_probability": renderProb(m); break;
+    case "bot_difficulty_set": toast(`Dificultad de bots: ${m.label}.`); break;
+    case "error": toast(m.message); break;
+    case "reset":
+      me = null; state = null; legal = []; lastRoll = null; hideChooser();
+      $("#game").hidden = true; $("#join").hidden = false; $("#overlay").hidden = true;
+      $("#log").replaceChildren();
+      toast("Empieza una partida nueva: vuelve a entrar.");
+      send({ type: "state" });
+      break;
+  }
+}
+
+function onUpdate(events) {
+  let animate = false;
+  events.forEach(e => {
+    if (e.type === "dice") { lastRoll = { player: e.player, dice: e.dice, fromTurn: true }; animate = true; }
+    if (e.type === "first_roll") { lastRoll = { player: e.player, dice: e.dice, fromTurn: false }; animate = true; }
+    if (e.type === "turn") { if (lastRoll) lastRoll.fromTurn = false; }
+  });
+  if (events.some(e => e.type === "move") || state.step !== "move") hideChooser();
+  logEvents(events);
+  renderBoard();
+  renderSide();
+  renderDice(animate);
+}
+
+/* ---------------- Entrada ---------------- */
+function renderColorChoices() {
+  const box = $("#colores");
+  COLORS.forEach(c => {
+    const l = document.createElement("label"); l.className = "color-op";
+    l.innerHTML = `<input type="radio" name="color" value="${c}"><span class="ficha" style="--c:${HEX[c]}"></span><span class="nombre-color">${c}</span>`;
+    box.appendChild(l);
+  });
+}
+function renderJoin() {
+  const taken = new Set(state.players.map(p => p.color));
+  document.querySelectorAll("#colores input").forEach(i => {
+    i.disabled = taken.has(i.value) && state.phase === "waiting";
+    if (i.disabled && i.checked) i.checked = false;
+  });
+  const info = $("#salaInfo");
+  if (state.phase !== "waiting")
+    info.textContent = "Hay una partida en curso. Si te desconectaste, entra con tu mismo nombre para retomar tu puesto.";
+  else if (state.players.length)
+    info.textContent = `En la sala: ${state.players.map(p => `${p.name} (${p.color})`).join(", ")}.`;
+  else info.textContent = "La sala está vacía. Serás el primero.";
+}
+
+$("#formEntrada").addEventListener("submit", e => {
+  e.preventDefault();
+  if (server.accounts && !session && !guest) { if ($("#clave").value || $("#usuario").value) return hacerAuth(); }
+  const name = session || $("#nombre").value.trim();
+  const color = (document.querySelector("#colores input:checked") || {}).value || null;
+  const host = $("#host").value.trim();
+  if (server.accounts && !session && !guest) { toast("Inicia sesión o regístrate para jugar."); return; }
+  if (!name) { toast("Escribe un nombre."); return; }
+  if (!color && (!state || state.phase === "waiting")) { toast("Elige un color para tus fichas."); return; }
+  const msg = { type: "join", name, color };
+  if (ws && ws.readyState === 1 && wsHost === host) send(msg);
+  else { pendingJoin = msg; connect(host); }
+});
+
+$("#btnRoll").onclick = () => send({ type: "roll" });
+$("#btnStart").onclick = () => send({ type: "start" });
+$("#btnBot").onclick = () => send({ type: "add_bot" });
+$("#botDifficulty").onchange = e => send({ type: "set_bot_difficulty", difficulty: e.target.value });
+
+/* ---------------- Cuentas ---------------- */
+let server = { accounts: false, require_login: false }, session = null, guest = false, modoAuth = "login";
+
+function renderCuenta() {
+  const acc = server.accounts;
+  $("#cuenta").hidden = !acc || guest;
+  $("#cuentaFuera").style.display = session ? "none" : "grid";
+  $("#cuentaDentro").hidden = !session;
+  $("#cuentaNombre").textContent = session || "";
+  $("#btnInvitado").hidden = !(acc && !server.require_login && !session);
+  $("#campoNombre").hidden = !!session || (acc && !guest);
+  $("#btnStatsJoin").hidden = !acc;
+  $("#btnStatsGame").hidden = !acc;
+  $("#btnEntrar").disabled = false;
+}
+function ponerModo(modo) {
+  modoAuth = modo;
+  $("#tabLogin").classList.toggle("on", modo === "login");
+  $("#tabRegistro").classList.toggle("on", modo === "registro");
+  $("#tabLogin").setAttribute("aria-selected", modo === "login");
+  $("#tabRegistro").setAttribute("aria-selected", modo === "registro");
+  $("#btnAuth").textContent = modo === "login" ? "Iniciar sesión" : "Crear cuenta";
+  $("#clave").autocomplete = modo === "login" ? "current-password" : "new-password";
+}
+function hacerAuth() {
+  const username = $("#usuario").value.trim(), password = $("#clave").value;
+  if (!username || !password) { toast("Escribe tu usuario y tu contraseña."); return; }
+  const host = $("#host").value.trim();
+  const msg = { type: modoAuth === "login" ? "login" : "register", username, password };
+  if (ws && ws.readyState === 1 && wsHost === host) send(msg);
+  else toast("Todavía no hay conexión con el servidor.");
+}
+$("#tabLogin").onclick = () => ponerModo("login");
+$("#tabRegistro").onclick = () => ponerModo("registro");
+$("#btnAuth").onclick = hacerAuth;
+$("#btnInvitado").onclick = () => { guest = true; renderCuenta(); $("#nombre").focus(); };
+$("#btnLogout").onclick = () => send({ type: "logout" });
+
+/* ---------------- Ranking y estadísticas ---------------- */
+function nodo(tag, texto, clase) {
+  const n = document.createElement(tag);
+  if (texto !== undefined) n.textContent = texto;
+  if (clase) n.className = clase;
+  return n;
+}
+const pct = x => `${(x * 100).toFixed(1)}%`;
+let tabActual = "ranking", cerrarFoco = null;
+
+function abrirStats(tab) {
+  cerrarFoco = document.activeElement;
+  $("#statsModal").hidden = false;
+  elegirTab(tab || "ranking");
+  $("#statsCerrar").focus();
+}
+function cerrarStats() { $("#statsModal").hidden = true; if (cerrarFoco && cerrarFoco.focus) cerrarFoco.focus(); }
+function elegirTab(tab) {
+  tabActual = tab;
+  document.querySelectorAll("#statsModal .tab").forEach(b => { b.classList.toggle("on", b.dataset.tab === tab); b.setAttribute("aria-selected", b.dataset.tab === tab); });
+  document.querySelectorAll("#statsModal [data-panel]").forEach(p => { p.hidden = p.dataset.panel !== tab; });
+  if (tab === "ranking") send({ type: "ranking", limit: 10 });
+  if (tab === "stats") { if (!$("#statsUser").value) $("#statsUser").value = session || ""; pedirJugador(); }
+  if (tab === "prob" && !$("#probUser").value) $("#probUser").value = session || "";
+}
+function pedirJugador() {
+  const u = $("#statsUser").value.trim();
+  if (!u) { $("#statsBox").replaceChildren(nodo("p", "Escribe un usuario o inicia sesión para ver tus estadísticas.", "vacio-txt")); $("#historyBox").replaceChildren(); return; }
+  send({ type: "stats", username: u }); send({ type: "history", username: u, limit: 10 });
+}
+
+function renderRanking(m) {
+  const box = $("#rankingBox");
+  if (!m.rows.length) { box.replaceChildren(nodo("p", "Aún no hay partidas registradas. ¡Juega la primera!", "vacio-txt")); return; }
+  const t = nodo("table", undefined, "tabla");
+  const cab = t.createTHead().insertRow();
+  [["Pos", "num"], ["Jugador", ""], ["Partidas", "num"], ["Victorias", "num"], ["Tasa", "num"]].forEach(([h, c]) => cab.appendChild(nodo("th", h, c)));
+  const cuerpo = t.createTBody();
+  m.rows.forEach(r => {
+    const tr = cuerpo.insertRow();
+    if (r.username === session) tr.className = "yo";
+    [[r.rank, "num"], [r.username, ""], [r.games, "num"], [r.wins, "num"], [pct(r.win_rate), "num"]].forEach(([v, c]) => tr.appendChild(nodo("td", String(v), c)));
+  });
+  box.replaceChildren(t);
+}
+function renderStats(m) {
+  if (tabActual !== "stats") return;
+  const grid = nodo("div", undefined, "tarjetas");
+  [[m.games, "Partidas"], [m.wins, "Victorias"], [pct(m.win_rate), "Tasa de victorias"], [m.best_streak, "Mejor racha"],
+   [m.captures, "Capturas"], [m.captured, "Fichas perdidas"], [m.avg_pieces_home, "Fichas en meta (prom.)"], [m.favorite_color || "-", "Color favorito"]]
+    .forEach(([v, l]) => { const c = nodo("div", undefined, "tarjeta"); c.append(nodo("b", String(v)), nodo("span", l)); grid.appendChild(c); });
+  $("#statsBox").replaceChildren(nodo("h3", m.username), grid);
+}
+function renderHistory(m) {
+  if (tabActual !== "stats") return;
+  const box = $("#historyBox");
+  if (!m.games.length) { box.replaceChildren(nodo("p", "Todavía no tiene partidas.", "vacio-txt")); return; }
+  const ul = nodo("ul", undefined, "hist");
+  m.games.forEach(g => {
+    const li = document.createElement("li");
+    li.append(nodo("span", g.won ? "Ganó" : "Perdió", `res ${g.won ? "gano" : "perdio"}`),
+              nodo("span", `${g.color}, mesa de ${g.num_players}, ${g.captures} capturas, ${g.pieces_home} de 4 en meta`),
+              nodo("span", g.finished_at.slice(0, 10)));
+    ul.appendChild(li);
+  });
+  box.replaceChildren(nodo("h3", "Últimas partidas"), ul);
+}
+function renderProb(m) {
+  if (tabActual !== "prob") return;
+  const barra = nodo("div", undefined, "barra");
+  const fill = document.createElement("i"); fill.style.width = `${Math.max(1, m.probability * 100)}%`;
+  const marca = document.createElement("u"); marca.style.left = `${m.equal_odds * 100}%`; marca.title = "Probabilidad al azar";
+  barra.append(fill, marca);
+  const rivales = m.opponents.map(r => `${r.username || "promedio"} (${r.rating})`).join(", ");
+  $("#probBox").replaceChildren(
+    nodo("p", `${m.username} tiene`, "detalle"),
+    nodo("p", pct(m.probability), "prob-grande"),
+    nodo("p", `de ganar una mesa de ${m.players} (al azar sería ${pct(m.equal_odds)}). La línea blanca marca el azar.`, "detalle"),
+    barra,
+    nodo("p", `Historial: ${m.wins} victorias en ${m.games} partidas (${pct(m.win_rate)}); con pocas partidas el dato es poco fiable: intervalo del 95%, de ${pct(m.ci95[0])} a ${pct(m.ci95[1])}.`, "detalle"),
+    nodo("p", `Calificación: ${m.rating}. Rivales: ${rivales}.`, "detalle"));
+}
+$("#btnStatsJoin").onclick = () => abrirStats("ranking");
+$("#btnStatsGame").onclick = () => abrirStats("ranking");
+$("#statsCerrar").onclick = cerrarStats;
+$("#statsModal").addEventListener("click", e => { if (e.target.id === "statsModal") cerrarStats(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("#statsModal").hidden) cerrarStats(); });
+document.querySelectorAll("#statsModal .tab").forEach(b => (b.onclick = () => elegirTab(b.dataset.tab)));
+$("#statsForm").addEventListener("submit", e => { e.preventDefault(); pedirJugador(); });
+$("#probForm").addEventListener("submit", e => {
+  e.preventDefault();
+  const username = $("#probUser").value.trim() || session;
+  if (!username) { toast("Indica un jugador."); return; }
+  const rivales = $("#probRivals").value.split(",").map(x => x.trim()).filter(Boolean).slice(0, 3);
+  send({ type: "win_probability", username, ...(rivales.length ? { opponents: rivales } : {}) });
+});
+
+/* ---------------- Arranque ---------------- */
+renderColorChoices();
+try { $("#nombre").value = localStorage.getItem("parques.nombre") || ""; $("#usuario").value = localStorage.getItem("parques.usuario") || ""; } catch (e) {}
+renderCuenta();
+$("#host").value = location.protocol === "file:" || !location.host ? "localhost:5050" : location.host;
+if (location.protocol !== "file:" && location.host) connect($("#host").value);
+</script>
+</body>
+</html>
